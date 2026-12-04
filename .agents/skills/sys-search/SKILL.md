@@ -42,6 +42,8 @@ At the start of every run, create a dedicated output folder inside the current w
 sys-search-runs/<YYYY-MM-DD>_<topic-slug>/
 ├── search_log.md             # Query rationale, iterations, DB hit logs, PRISMA Mermaid diagram
 ├── synthesis_report.md       # Final Chinese landscape & technical route synthesis
+├── protocols.md              # 3 distinct executable research protocols (PICOS, covariates, WPs, figures)
+├── visual_dashboard.html     # Interactive HTML evidence dashboard
 ├── references.bib            # Zotero / EndNote BibTeX export
 ├── references.ris            # Zotero / EndNote RIS export
 ├── extraction_matrix.csv     # 6-field structured comparison table
@@ -151,14 +153,15 @@ Present a concise summary to the user containing:
    ```powershell
    python "<SKILL_DIR>/scripts/export_outputs.py" --input "<RUN_DIR>/raw/included_papers.json" --output-dir "<RUN_DIR>" --topic "<Research Topic>"
    ```
-3. **Finalize Reports & Interactive Visualization**:
+3. **Finalize Reports, Executable Protocols & Interactive Visualization**:
    - Complete `search_log.md` (with final PRISMA counts and Mermaid diagram) following [search_log_tpl.md](./resources/search_log_tpl.md).
    - Write `synthesis_report.md` following [synthesis_report_tpl.md](./resources/synthesis_report_tpl.md), synthesizing technical routes, evidence strength, contradictions, and research gaps.
+   - Write `protocols.md` following [protocol_tpl.md](./resources/protocol_tpl.md), generating **3 distinct, executable research protocols** (e.g., Clinical/Cohort Epidemiology, Multi-Omics & Genetic Causal Inference, Single-Cell/Spatial Microenvironment & Cell Communication) grounded in the included literature. Each protocol must specify: 背景与证据缺口、研究目的、PICOS（含操作性定义与切点依据）、协变量设定、敏感性分析、阶段分析/工作包、预期结果与图表设计。
    - Run [build_dashboard.py](./scripts/build_dashboard.py) to generate an interactive HTML visualization (`visual_dashboard.html`) summarizing the PRISMA funnel, priority tiers (`核心必读 / 背景参考 / 备选 / 排除`), technical route distribution, year trend, and searchable/filterable 6-field literature matrix:
      ```powershell
      python "<SKILL_DIR>/scripts/build_dashboard.py" --run-dir "<RUN_DIR>" --topic "<Research Topic>"
      ```
    - Additionally, when running in Antigravity, render a standalone interactive HTML artifact in the conversation artifact directory (via `write_file` + `ArtifactMetadata`, following `generative_ui` theme tokens) so the user can explore the visual dashboard directly in the side pane.
 4. **Validation Checklist**:
-   - Confirm `search_log.md`, `synthesis_report.md`, `visual_dashboard.html`, `references.bib`, `references.ris`, `extraction_matrix.csv`, `cards/*.md`, and `pdfs/` all exist and are non-empty.
+   - Confirm `search_log.md`, `synthesis_report.md`, `protocols.md`, `visual_dashboard.html`, `references.bib`, `references.ris`, `extraction_matrix.csv`, `cards/*.md`, and `pdfs/` all exist and are non-empty.
    - Present clickable `file://` links to the user for all key deliverables.

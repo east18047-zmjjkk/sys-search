@@ -58,6 +58,7 @@ flowchart LR
 | 交付文件 | 用途说明 |
 | :--- | :--- |
 | **`synthesis_report.md`** | 纯中文研究态势综述、技术路线图谱、`★ 核心必读` 深度对比矩阵、研究空白与实验设计对齐建议 |
+| **`protocols.md`** | **3 份方向有明显区分度的可执行研究 Protocol**（含背景、目的、PICOS 定义与切点、协变量、敏感性分析、阶段工作包与预期图表） |
 | **`search_log.md`** | 可直接写入论文 Methods 的完整留痕：种子文献、PICOS 切点依据、各库精确检索式、PRISMA 漏斗图与 `E1–E6` 排除明细 |
 | **`visual_dashboard.html`** | 交互式 HTML 看板：PRISMA 漏斗、4 级标签统计、点击技术路线联动筛选、关键词实时检索与 6 维精读卡片展开 |
 | **`extraction_matrix.csv`** | 结构化 6 维精读对比表（`研究问题 / 数据集或样本 / 核心方法 / 关键结论与量化指标 / 局限性 / 与我课题的关联点`） |
@@ -108,6 +109,7 @@ cd sys-search
 │   ├── resources/
 │   │   ├── search_log_tpl.md           # PRISMA 检索留痕模板
 │   │   ├── synthesis_report_tpl.md     # 技术路线与综述报告模板
+│   │   ├── protocol_tpl.md             # 三方向可执行研究 Protocol 模板
 │   │   └── obsidian_card_tpl.md        # Obsidian 双链文献卡片模板
 │   └── scripts/
 │       ├── dedup_merge.py              # 跨库 DOI/PMID/arXiv/标题去重与 6 年英文过滤
