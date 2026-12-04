@@ -10,12 +10,13 @@ source_db: "{{source_db}}"
 doi: "{{doi}}"
 url: "{{url}}"
 pdf_local: "{{pdf_local}}"
+priority_tier: "{{priority_tier}}"
 core_must_read: {{core_must_read}}
 tags:
 {{tags_yaml}}
 ---
 
-# {{core_badge}}{{title}}
+# {{priority_badge}}{{title}}
 
 > **元信息**：{{authors}} ({{year}}) · *{{venue}}* (`{{venue_tier}}` / `{{doc_type}}`)
 > **链接**：[原文/DOI]({{url}}) {{pdf_link_md}}

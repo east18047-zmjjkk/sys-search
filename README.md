@@ -15,8 +15,9 @@
   - `search_log.md`（检索式迭代、切点依据、PRISMA 2020 漏斗数据与 Mermaid 流程图、排除理由明细）
   - `synthesis_report.md`（技术路线图谱、`★ 核心必读` 矩阵、研究空白）
   - `references.bib` & `references.ris`（直接导入 Zotero / EndNote）
-  - `cards/*.md`（Obsidian / Notion 风格双链文献卡片，含 YAML frontmatter 与 6 维提取）
+  - `cards/*.md`（Obsidian / Notion 风格双链文献卡片，含 YAML frontmatter、`核心必读 / 背景参考 / 备选` 标签与 6 维提取）
   - `extraction_matrix.csv` & `pdfs/`（OA 全文 PDF 自动归档）
+  - `visual_dashboard.html`（交互式 PRISMA 漏斗、4 级标签统计、技术路线聚类与 6 维精读检索看板）
 
 ## 目录结构
 
@@ -34,7 +35,8 @@
     ├── dedup_merge.py
     ├── forward_snowball.py
     ├── fetch_oa_pdfs.py
-    └── export_outputs.py
+    ├── export_outputs.py
+    └── build_dashboard.py
 ```
 
 ## 同步到全局（所有项目可用）

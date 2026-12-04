@@ -28,15 +28,16 @@ Examples:
 - `#Federated-Learning`
 - `#External-Validation` / `#Reader-Study`
 
-## 3. Core Must-Read Flag (`★ 核心必读`)
+## 3. Reading Priority Tiers (`priority_tier`: 核心必读 / 背景参考 / 备选 / 排除)
 
-Mark a paper as `core_must_read: true` (`★ 核心必读`) when it satisfies **at least two** of the following:
-- Published in a `T1-Top` venue or exceptionally high-impact preprint/benchmark.
-- Defines a major technical route, landmark dataset, or methodological paradigm shift.
-- Directly addresses the user's exact research question with strong external validation or large-scale cohort evidence.
-- Ideal anchor for **Forward Snowballing** (追查施引文献).
+Every screened record MUST be assigned **both** a technical route tag (`#...`) and one of the four standardized reading-priority labels (`priority_tier`):
 
-Aim for **5–15** `★ 核心必读` papers in a typical `--deep` run so Forward Snowballing stays focused and high-signal.
+| `priority_tier` | 标签形式 | 判定标准 | 后续动作 |
+| :--- | :--- | :--- | :--- |
+| **`核心必读`** | `★ 核心必读` / `#核心必读` | 满足以下至少两项：① `T1-Top` 顶刊/顶会或高影响力基准；② 定义关键技术路线或公开验证数据集；③ 直接对标用户核心研究问题与统计设计；④ 适合作为 Forward 滚雪球锚点（建议每轮 5–15 篇） | 执行 **Forward 滚雪球**、OA 全文拉取、重点精读与深度对比矩阵 |
+| **`背景参考`** | `#背景参考` | 直接支撑研究背景、机制假说、协变量/敏感性分析依据（如相关综述、配体机制、临床预后锚点、公共参考图谱综述），但不作为核心方法基准 | 纳入综述、Obsidian 卡片与 BibTeX/RIS，用于 Introduction/Discussion 引用 |
+| **`备选`** | `#备选` | 与课题存在一定交叉或方法学补充价值（如相近疾病对照、工具方法或次要验证），当前轮次暂不优先精读，留作扩展储备 | 纳入 `extraction_matrix.csv`、Obsidian 卡片与 BibTeX/RIS 备查 |
+| **`排除`** | `#排除` | 经标题/摘要或全文筛选不符合纳排标准 | 归档至 `excluded_papers.json` 及 `search_log.md`，附标准 `E1`–`E6` 中文排除理由 |
 
 ## 4. Standardized PRISMA Exclusion Codes (纯中文排除理由)
 

@@ -289,6 +289,7 @@ def main() -> None:
             auto_excluded_lang += 1
             continue
         rec["citekey"] = make_citekey(rec["authors"], rec["year"], rec["title"], used_keys)
+        rec["priority_tier"] = "备选"
         rec["core_must_read"] = False
         rec["paradigm_tags"] = []
         rec["screening_status"] = "pending"

@@ -24,6 +24,17 @@ def bib_escape(text: str) -> str:
     return text.replace("{", "\\{").replace("}", "\\}").replace("\n", " ").strip()
 
 
+def resolve_priority_tier(paper: dict[str, Any]) -> str:
+    tier = str(paper.get("priority_tier") or "").strip()
+    if tier in {"核心必读", "背景参考", "备选", "排除"}:
+        return tier
+    if paper.get("screening_status") == "excluded":
+        return "排除"
+    if paper.get("core_must_read"):
+        return "核心必读"
+    return "背景参考"
+
+
 def format_bibtex(paper: dict[str, Any]) -> str:
     key = paper.get("citekey") or "UnknownND"
     doc_type = str(paper.get("doc_type") or "Journal")
@@ -34,7 +45,9 @@ def format_bibtex(paper: dict[str, Any]) -> str:
     year = str(paper.get("year") or "")
     doi = str(paper.get("doi") or "")
     url = str(paper.get("url") or "")
-    tags = ", ".join(paper.get("paradigm_tags") or [])
+    tier = resolve_priority_tier(paper)
+    tags_list = [f"#{tier}"] + [t for t in (paper.get("paradigm_tags") or []) if t.lstrip("#") != tier]
+    tags = ", ".join(tags_list)
 
     lines = [f"@{entry_type}{{{key},"]
     lines.append(f"  title = {{{{{title}}}}},")
@@ -74,6 +87,7 @@ def format_ris(paper: dict[str, Any]) -> str:
         lines.append(f"DO  - {paper['doi']}")
     if paper.get("url"):
         lines.append(f"UR  - {paper['url']}")
+    lines.append(f"KW  - {resolve_priority_tier(paper)}")
     for tag in paper.get("paradigm_tags") or []:
         lines.append(f"KW  - {tag.lstrip('#')}")
     if paper.get("abstract"):
@@ -95,12 +109,14 @@ def format_obsidian_card(paper: dict[str, Any], topic: str) -> str:
     url = paper.get("url") or ""
     pdf_local = paper.get("pdf_local") or ""
     is_core = bool(paper.get("core_must_read"))
+    priority_tier = resolve_priority_tier(paper)
     tags = [t.lstrip("#") for t in (paper.get("paradigm_tags") or []) if t]
-    if is_core and "core-must-read" not in tags:
-        tags.insert(0, "core-must-read")
+    if priority_tier not in tags:
+        tags.insert(0, priority_tier)
     tags_yaml = "\n".join(f"  - {t}" for t in tags) if tags else "  - uncategorized"
     tags_inline = " ".join(f"#{t}" for t in tags) if tags else "#uncategorized"
-    core_badge = "★ 核心必读 · " if is_core else ""
+    badge_map = {"核心必读": "★ 核心必读 · ", "背景参考": "【背景参考】", "备选": "【备选】", "排除": "【排除】"}
+    priority_badge = badge_map.get(priority_tier, "")
     pdf_link_md = f"| [本地 PDF](../{pdf_local})" if pdf_local else ""
 
     ext = paper.get("extraction") or {}
@@ -126,13 +142,14 @@ source_db: "{source_db}"
 doi: "{doi}"
 url: "{url}"
 pdf_local: "{pdf_local}"
+priority_tier: "{priority_tier}"
 core_must_read: {str(is_core).lower()}
 topic: "{topic_esc}"
 tags:
 {tags_yaml}
 ---
 
-# {core_badge}{paper.get("title") or ""}
+# {priority_badge}{paper.get("title") or ""}
 
 > **元信息**：{authors} ({year}) · *{paper.get("venue") or "N/A"}* (`{venue_tier}` / `{doc_type}`)
 > **链接**：[原文/DOI]({url}) {pdf_link_md}
@@ -176,7 +193,7 @@ def main() -> None:
         (cards_dir / f"{key}.md").write_text(format_obsidian_card(p, args.topic), encoding="utf-8")
 
     csv_fields = [
-        "citekey", "core_must_read", "year", "venue", "venue_tier", "doc_type",
+        "citekey", "priority_tier", "core_must_read", "year", "venue", "venue_tier", "doc_type",
         "paradigm_tags", "title", "research_question", "dataset_sample",
         "core_method", "key_findings", "limitations", "relevance", "doi", "pdf_local",
     ]
@@ -185,9 +202,11 @@ def main() -> None:
         w.writeheader()
         for p in papers:
             ext = p.get("extraction") or {}
+            tier = resolve_priority_tier(p)
             w.writerow({
                 "citekey": p.get("citekey", ""),
-                "core_must_read": "★ 核心必读" if p.get("core_must_read") else "",
+                "priority_tier": tier,
+                "core_must_read": "★ 核心必读" if p.get("core_must_read") or tier == "核心必读" else "",
                 "year": p.get("year", ""),
                 "venue": p.get("venue", ""),
                 "venue_tier": p.get("venue_tier", ""),

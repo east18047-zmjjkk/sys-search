@@ -100,8 +100,8 @@ sys-search-runs/<YYYY-MM-DD>_<topic-slug>/
 1. Evaluate candidates in `raw/screened_candidates.json` using [screening_rubric.md](./references/screening_rubric.md):
    - Core evaluation dimensions: **研究类型 (Study Type)**, **样本量/数据集 (Sample Size / Dataset)**, **方法创新性 (Methodological Innovation)**, plus venue tier.
    - Assign **研究流派 / 技术路线标签 (Paradigm / Technical Route Tags)** (e.g., `#Multimodal-FM`, `#Survival-DeepLearning`, `#Causal-Epi`, `#SingleCell-GNN`).
-   - Flag top essential papers with **`★ 核心必读`**.
-   - For every excluded paper, record a **concise Chinese exclusion reason** with standardized PRISMA code (e.g., `E1-人群/对象不符：仅涉及小鼠动物模型，无临床队列验证`).
+   - Assign one standardized **阅读优先级标签 (`priority_tier`)** to every record: **`核心必读`** (`core_must_read: true`), **`背景参考`**, **`备选`**, or **`排除`**.
+   - For every `排除` paper, record a **concise Chinese exclusion reason** with standardized PRISMA code (e.g., `E1-人群/对象不符：仅涉及小鼠动物模型，无临床队列验证`).
 2. Update `raw/prisma_counts.json` with screening inclusion/exclusion tallies and exclusion reason breakdown.
 
 ---
@@ -151,9 +151,14 @@ Present a concise summary to the user containing:
    ```powershell
    python "<SKILL_DIR>/scripts/export_outputs.py" --input "<RUN_DIR>/raw/included_papers.json" --output-dir "<RUN_DIR>" --topic "<Research Topic>"
    ```
-3. **Finalize Reports**:
+3. **Finalize Reports & Interactive Visualization**:
    - Complete `search_log.md` (with final PRISMA counts and Mermaid diagram) following [search_log_tpl.md](./resources/search_log_tpl.md).
    - Write `synthesis_report.md` following [synthesis_report_tpl.md](./resources/synthesis_report_tpl.md), synthesizing technical routes, evidence strength, contradictions, and research gaps.
+   - Run [build_dashboard.py](./scripts/build_dashboard.py) to generate an interactive HTML visualization (`visual_dashboard.html`) summarizing the PRISMA funnel, priority tiers (`核心必读 / 背景参考 / 备选 / 排除`), technical route distribution, year trend, and searchable/filterable 6-field literature matrix:
+     ```powershell
+     python "<SKILL_DIR>/scripts/build_dashboard.py" --run-dir "<RUN_DIR>" --topic "<Research Topic>"
+     ```
+   - Additionally, when running in Antigravity, render a standalone interactive HTML artifact in the conversation artifact directory (via `write_file` + `ArtifactMetadata`, following `generative_ui` theme tokens) so the user can explore the visual dashboard directly in the side pane.
 4. **Validation Checklist**:
-   - Confirm `search_log.md`, `synthesis_report.md`, `references.bib`, `references.ris`, `extraction_matrix.csv`, `cards/*.md`, and `pdfs/` all exist and are non-empty.
+   - Confirm `search_log.md`, `synthesis_report.md`, `visual_dashboard.html`, `references.bib`, `references.ris`, `extraction_matrix.csv`, `cards/*.md`, and `pdfs/` all exist and are non-empty.
    - Present clickable `file://` links to the user for all key deliverables.
