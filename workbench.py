@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 import deepseek_agent
+import install_integrations
 
 REPO_ROOT = Path(__file__).resolve().parent
 RUNS_ROOT = (REPO_ROOT / "sys-search-runs").resolve()
@@ -224,9 +225,13 @@ WORKBENCH_HTML = r"""<!DOCTYPE html>
       <div class="sb-title">sys-search 科研工作台</div>
       <div class="sb-sub">聚合 Antigravity · Codex · WorkBuddy · DeepSeek</div>
     </div>
-    <div class="sb-actions">
+    <div class="sb-actions" style="flex-wrap:wrap;">
       <button class="btn btn-primary" onclick="openModal()">+ DeepSeek 新建检索</button>
       <button class="btn" onclick="loadRuns()" title="刷新课题列表">↻</button>
+      <button class="btn" style="width:100%;justify-content:space-between;background:#f0f9ff;border-color:#bae6fd;color:#0369a1;" onclick="openIntegrateModal()">
+        <span>🔌 一键接入 Antigravity / Codex / WorkBuddy</span>
+        <span id="intSummaryBadge" style="font-size:11px;">检测中...</span>
+      </button>
     </div>
     <div class="run-list" id="runList"></div>
     <div class="sb-foot">
@@ -273,6 +278,27 @@ WORKBENCH_HTML = r"""<!DOCTYPE html>
       <button class="btn btn-primary" style="flex:0 0 auto;padding:8px 16px;" onclick="startJob()">启动 Agent</button>
     </div>
     <pre class="job-log" id="jobLog"></pre>
+  </div>
+</div>
+
+<div class="modal-bg" id="intModalBg">
+  <div class="modal" style="max-width:680px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div>
+        <strong style="font-size:16px;">一键原生接入各端 Agent 与 MCP 工具</strong>
+        <div style="font-size:12px;color:var(--muted);">自动同步对应平台的原生 Skill 目录格式，并在备份原配置后安全合并 MCP 服务。</div>
+      </div>
+      <button class="btn" onclick="closeIntegrateModal()">✕</button>
+    </div>
+    <div id="intCards" style="display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:12px;"></div>
+    <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;">
+      <button class="btn" onclick="copyMcpSnippet()">📋 复制 WorkBuddy 自定义连接器 MCP JSON</button>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" onclick="closeIntegrateModal()">关闭</button>
+        <button class="btn btn-primary" style="flex:0 0 auto;padding:8px 16px;" onclick="installTarget('all')">⚡ 三端全部一键接入</button>
+      </div>
+    </div>
+    <pre class="job-log" id="intLog" style="display:none;"></pre>
   </div>
 </div>
 
@@ -456,6 +482,80 @@ async function startJob() {
 }
 
 loadRuns();
+refreshIntegrationStatus();
+
+let cachedIntStatus = null;
+
+async function refreshIntegrationStatus() {
+  try {
+    const r = await fetch("/api/integrations");
+    cachedIntStatus = await r.json();
+    const p = cachedIntStatus.platforms || {};
+    const readyCount = ["antigravity","codex","workbuddy"].filter(k => p[k] && p[k].skill_installed && p[k].mcp_installed).length;
+    const badge = document.getElementById("intSummaryBadge");
+    if (badge) badge.textContent = `${readyCount}/3 已就绪`;
+    renderIntCards();
+  } catch (e) {}
+}
+
+function renderIntCards() {
+  const box = document.getElementById("intCards");
+  if (!box || !cachedIntStatus) return;
+  const p = cachedIntStatus.platforms || {};
+  const meta = [
+    { key: "antigravity", title: "Google Antigravity", desc: "同步 ~/.gemini/config/skills/sys-search + 写入 ~/.gemini/config/mcp_config.json" },
+    { key: "codex", title: "OpenAI Codex CLI / Desktop", desc: "同步 ~/.codex/skills 与 ~/.agents/skills + 挂载 ~/.codex/config.toml [mcp_servers.sys-search]" },
+    { key: "workbuddy", title: "腾讯 WorkBuddy", desc: "适配中文 Frontmatter 并安装至 ~/.workbuddy/skills/sys-search + 写入 ~/.workbuddy/mcp.json" }
+  ];
+  box.innerHTML = meta.map(m => {
+    const st = p[m.key] || {};
+    const sk = st.skill_installed ? '<span class="chip chip-ok">Skill ✓</span>' : '<span class="chip">Skill 未装</span>';
+    const mc = st.mcp_installed ? '<span class="chip chip-ok">MCP ✓</span>' : '<span class="chip">MCP 未配置</span>';
+    const dt = st.detected ? '' : '<span class="chip">未检测到客户端目录(将创建)</span>';
+    return `<div style="border:1px solid var(--border);border-radius:10px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;background:#f8fafc;">
+      <div>
+        <div style="font-weight:700;font-size:14px;">${m.title} ${sk} ${mc} ${dt}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:3px;">${m.desc}</div>
+      </div>
+      <button class="btn btn-primary" style="flex:0 0 auto;padding:7px 14px;" onclick="installTarget('${m.key}')">一键接入</button>
+    </div>`;
+  }).join("");
+}
+
+function openIntegrateModal() {
+  refreshIntegrationStatus();
+  document.getElementById("intModalBg").classList.add("open");
+}
+function closeIntegrateModal() {
+  document.getElementById("intModalBg").classList.remove("open");
+}
+
+async function installTarget(target) {
+  const log = document.getElementById("intLog");
+  log.style.display = "block";
+  log.textContent = `正在为 ${target} 执行原生适配与配置写入...`;
+  const resp = await fetch("/api/integrations/install", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ target }),
+  });
+  const data = await resp.json();
+  log.textContent = JSON.stringify(data, null, 2);
+  await refreshIntegrationStatus();
+}
+
+async function copyMcpSnippet() {
+  if (!cachedIntStatus) await refreshIntegrationStatus();
+  const txt = (cachedIntStatus && cachedIntStatus.mcp_json_snippet) || "";
+  const log = document.getElementById("intLog");
+  log.style.display = "block";
+  try {
+    await navigator.clipboard.writeText(txt);
+    log.textContent = "已复制 MCP JSON 到剪贴板！可在 WorkBuddy「连接器 → 自定义连接器」中直接粘贴启用：\n" + txt;
+  } catch (e) {
+    log.textContent = "请手动复制以下 MCP JSON：\n" + txt;
+  }
+}
 </script>
 </body>
 </html>
@@ -492,6 +592,10 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
         if path == "/api/runs":
             self._send_json({"runs": _list_runs_payload()})
+            return
+
+        if path == "/api/integrations":
+            self._send_json(install_integrations.get_integration_status())
             return
 
         if path == "/api/jobs":
@@ -531,6 +635,17 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         self._send_bytes(b"Not found", "text/plain", 404)
 
     def do_POST(self) -> None:
+        if self.path == "/api/integrations/install":
+            length = int(self.headers.get("Content-Length") or 0)
+            body = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
+            target = (body.get("target") or "").strip()
+            try:
+                res = install_integrations.install_platform(target)
+                self._send_json(res, 200)
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)}, 400)
+            return
+
         if self.path != "/api/jobs":
             self._send_json({"error": "Not found"}, 404)
             return
