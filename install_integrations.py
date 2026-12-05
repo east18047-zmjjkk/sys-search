@@ -10,16 +10,49 @@ Safely installs & adapts sys-search Skills and MCP server configuration for:
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent
 SRC_SKILL = REPO_ROOT / ".agents" / "skills" / "sys-search"
 MCP_SCRIPT = REPO_ROOT / "mcp_server.py"
+ENV_FILE = REPO_ROOT / ".env"
 HOME = Path.home()
+
+
+def load_repo_env() -> dict[str, str]:
+    """Read key=value pairs from gitignored .env without overriding non-empty env vars."""
+    vals: dict[str, str] = {}
+    if ENV_FILE.exists():
+        for raw in ENV_FILE.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            k = k.strip()
+            v = v.strip().strip('"').strip("'")
+            vals[k] = v
+            if k and not os.environ.get(k):
+                os.environ[k] = v
+    return vals
+
+
+def save_repo_env(updates: dict[str, str]) -> None:
+    existing = load_repo_env()
+    for k, v in updates.items():
+        if v is not None and v != "":
+            existing[k] = v
+            os.environ[k] = v
+    lines = ["# Local secrets for sys-search (gitignored, never commit)"]
+    for k, v in existing.items():
+        lines.append(f'{k}="{v}"')
+    ENV_FILE.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def _copy_skill_tree(dst: Path) -> None:
@@ -201,6 +234,12 @@ def get_integration_status() -> dict[str, Any]:
         indent=2,
     )
 
+    env_vals = load_repo_env()
+    ds_key = (os.environ.get("DEEPSEEK_API_KEY") or env_vals.get("DEEPSEEK_API_KEY") or "").strip()
+    ds_base = (os.environ.get("DEEPSEEK_BASE_URL") or env_vals.get("DEEPSEEK_BASE_URL") or "https://api.deepseek.com").strip()
+    ds_model = (os.environ.get("DEEPSEEK_MODEL") or env_vals.get("DEEPSEEK_MODEL") or "deepseek-chat").strip()
+    masked = (ds_key[:5] + "..." + ds_key[-4:]) if len(ds_key) > 10 else ("已配置" if ds_key else "")
+
     return {
         "repo_root": str(REPO_ROOT),
         "mcp_script": str(MCP_SCRIPT),
@@ -221,7 +260,51 @@ def get_integration_status() -> dict[str, Any]:
                 "skill_installed": wb_skill,
                 "mcp_installed": wb_mcp,
             },
+            "deepseek": {
+                "detected": True,
+                "skill_installed": True,
+                "mcp_installed": bool(ds_key),
+                "base_url": ds_base,
+                "model": ds_model,
+                "masked_key": masked,
+            },
         },
+    }
+
+
+def configure_deepseek(api_key: str = "", base_url: str = "https://api.deepseek.com", model: str = "deepseek-chat") -> dict[str, Any]:
+    env_vals = load_repo_env()
+    key = (api_key or os.environ.get("DEEPSEEK_API_KEY") or env_vals.get("DEEPSEEK_API_KEY") or "").strip()
+    if not key:
+        raise ValueError("请输入有效的 DEEPSEEK_API_KEY（或兼容 OpenAI API Key）。")
+    url = (base_url or "https://api.deepseek.com").strip().rstrip("/")
+    mdl = (model or "deepseek-chat").strip()
+
+    # Quick lightweight /models check to verify connectivity when supported
+    models_found: list[str] = []
+    probe_note = "密钥已写入 .env"
+    try:
+        req = urllib.request.Request(f"{url}/models", headers={"Authorization": f"Bearer {key}"})
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            mdata = json.loads(resp.read().decode("utf-8"))
+            models_found = [m.get("id", "") for m in mdata.get("data", []) if m.get("id")]
+            probe_note = f"连通性测试通过（可用模型 {len(models_found)} 个）并已保存至 .env"
+    except urllib.error.HTTPError as e:
+        if e.code == 401:
+            raise ValueError("API Key 鉴权失败 (HTTP 401)，请检查 Key 是否正确。") from e
+        probe_note = f"已保存至 .env（/models 探测返回 HTTP {e.code}，部分兼容端不支持 /models 属正常）"
+    except Exception as e:
+        probe_note = f"已保存至 .env（在线探测提示：{e}）"
+
+    save_repo_env({"DEEPSEEK_API_KEY": key, "DEEPSEEK_BASE_URL": url, "DEEPSEEK_MODEL": mdl})
+    return {
+        "platform": "deepseek",
+        "ok": True,
+        "env_file": str(ENV_FILE),
+        "base_url": url,
+        "model": mdl,
+        "available_models": models_found[:10],
+        "message": f"DeepSeek Harness 接入成功！{probe_note}。现在可以直接在「发起新检索」中选择模型并输入课题运行。",
     }
 
 

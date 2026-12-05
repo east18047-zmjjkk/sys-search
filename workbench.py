@@ -226,10 +226,10 @@ WORKBENCH_HTML = r"""<!DOCTYPE html>
       <div class="sb-sub">聚合 Antigravity · Codex · WorkBuddy · DeepSeek</div>
     </div>
     <div class="sb-actions" style="flex-wrap:wrap;">
-      <button class="btn btn-primary" onclick="openModal()">+ DeepSeek 新建检索</button>
+      <button class="btn btn-primary" onclick="openNewSearch()">🚀 发起新检索（选模型/输课题）</button>
       <button class="btn" onclick="loadRuns()" title="刷新课题列表">↻</button>
       <button class="btn" style="width:100%;justify-content:space-between;background:#f0f9ff;border-color:#bae6fd;color:#0369a1;" onclick="openIntegrateModal()">
-        <span>🔌 一键接入 Antigravity / Codex / WorkBuddy</span>
+        <span>🔌 接入 Antigravity / Codex / WorkBuddy / DeepSeek</span>
         <span id="intSummaryBadge" style="font-size:11px;">检测中...</span>
       </button>
     </div>
@@ -254,6 +254,7 @@ WORKBENCH_HTML = r"""<!DOCTYPE html>
       <div class="tab" id="tab-synthesis" onclick="switchTab('synthesis')">综述报告</div>
       <div class="tab" id="tab-protocols" onclick="switchTab('protocols')">可执行 Protocols</div>
       <div class="tab" id="tab-log" onclick="switchTab('log')">PRISMA 检索日志</div>
+      <div class="tab" id="tab-new" onclick="switchTab('new')">🚀 新建检索（选模型/课题）</div>
       <div class="tab" id="tab-arch" onclick="switchTab('arch')">跨端接入指南</div>
     </div>
     <div class="stage" id="stage"></div>
@@ -282,20 +283,22 @@ WORKBENCH_HTML = r"""<!DOCTYPE html>
 </div>
 
 <div class="modal-bg" id="intModalBg">
-  <div class="modal" style="max-width:680px;">
+  <div class="modal" style="max-width:720px;max-height:90vh;overflow-y:auto;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
       <div>
-        <strong style="font-size:16px;">一键原生接入各端 Agent 与 MCP 工具</strong>
-        <div style="font-size:12px;color:var(--muted);">自动同步对应平台的原生 Skill 目录格式，并在备份原配置后安全合并 MCP 服务。</div>
+        <strong style="font-size:16px;">一键原生接入四端 Agent 与 MCP 工具</strong>
+        <div style="font-size:12px;color:var(--muted);">支持 Google Antigravity、OpenAI Codex、腾讯 WorkBuddy 与 DeepSeek Harness（自动备份原配置）。</div>
       </div>
       <button class="btn" onclick="closeIntegrateModal()">✕</button>
     </div>
     <div id="intCards" style="display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:12px;"></div>
+    <div id="intFeedback" style="display:none;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:10px;padding:12px 14px;font-size:13px;margin-bottom:12px;"></div>
     <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;">
-      <button class="btn" onclick="copyMcpSnippet()">📋 复制 WorkBuddy 自定义连接器 MCP JSON</button>
+      <button class="btn" onclick="copyMcpSnippet()">📋 复制 WorkBuddy 连接器 MCP JSON</button>
       <div style="display:flex;gap:8px;">
         <button class="btn" onclick="closeIntegrateModal()">关闭</button>
-        <button class="btn btn-primary" style="flex:0 0 auto;padding:8px 16px;" onclick="installTarget('all')">⚡ 三端全部一键接入</button>
+        <button class="btn" style="background:#0284c7;color:#fff;border-color:#0284c7;" onclick="closeIntegrateModal();openNewSearch();">🚀 去选择模型并开始检索 →</button>
+        <button class="btn btn-primary" style="flex:0 0 auto;padding:8px 16px;" onclick="installTarget('all')">⚡ 桌面三端全部一键接入</button>
       </div>
     </div>
     <pre class="job-log" id="intLog" style="display:none;"></pre>
@@ -415,14 +418,160 @@ function selectRun(id) {
 
 function switchTab(t) {
   currentTab = t;
-  ["visual","protoDash","synthesis","protocols","log","arch"].forEach(k => {
-    document.getElementById("tab-"+k).classList.toggle("active", k===t);
+  ["visual","protoDash","synthesis","protocols","log","new","arch"].forEach(k => {
+    const el = document.getElementById("tab-"+k);
+    if (el) el.classList.toggle("active", k===t);
   });
   renderStage();
 }
 
+function openNewSearch() {
+  switchTab("new");
+}
+
+function renderNewSearchPanel(st) {
+  const p = (cachedIntStatus && cachedIntStatus.platforms) || {};
+  const dsReady = p.deepseek && p.deepseek.mcp_installed;
+  const dsKeyHint = dsReady ? `已通过 .env 接入 (${p.deepseek.masked_key})` : "未配置 Key（可在下方填写，或先用桌面端生成指令）";
+  const agyTag = (p.antigravity && p.antigravity.skill_installed && p.antigravity.mcp_installed) ? "✓ 已接入" : "未完全接入";
+  const cdxTag = (p.codex && p.codex.skill_installed && p.codex.mcp_installed) ? "✓ 已接入" : "未完全接入";
+  const wbTag = (p.workbuddy && p.workbuddy.skill_installed && p.workbuddy.mcp_installed) ? "✓ 已接入" : "未完全接入";
+
+  st.innerHTML = `<div class="md-wrap"><div class="md-card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border);">
+      <div>
+        <h1 style="font-size:20px;margin:0;border:none;padding:0;">🚀 发起新系统文献检索与 Protocol 设计</h1>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:4px;">先选择你要使用的模型 / 已接入 Agent 客户端，再输入研究课题即可开始。</div>
+      </div>
+      <button class="btn" onclick="openIntegrateModal()">🔌 管理 4 端接入状态</button>
+    </div>
+
+    <div class="field">
+      <label>1. 选择执行模型 / Agent Harness</label>
+      <select id="nsEngine" onchange="onEngineChange()">
+        <option value="deepseek-chat">DeepSeek Harness · DeepSeek-V3 (deepseek-chat) —— 网页端直接运行 [${dsReady ? '✓ 已就绪':'需 API Key'}]</option>
+        <option value="deepseek-reasoner">DeepSeek Harness · DeepSeek-R1 深度推理 (deepseek-reasoner) —— 网页端直接运行 [${dsReady ? '✓ 已就绪':'需 API Key'}]</option>
+        <option value="custom-openai">自定义 OpenAI-Compatible 模型（GPT-4o / 本地 vLLM / Ollama）—— 网页端直接运行</option>
+        <option value="antigravity">Google Antigravity（内置 Gemini 检索生态）[${agyTag}] —— 生成专属唤醒指令</option>
+        <option value="codex">OpenAI Codex CLI / Desktop [${cdxTag}] —— 生成专属唤醒指令</option>
+        <option value="workbuddy">腾讯 WorkBuddy 工作台 [${wbTag}] —— 生成专属唤醒指令</option>
+      </select>
+    </div>
+
+    <div id="nsApiBox" style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px;">
+      <div style="font-size:12.5px;font-weight:700;margin-bottom:8px;color:#0f172a;">DeepSeek / 模型参数配置 <span style="font-weight:500;color:var(--muted);">(${dsKeyHint})</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="field" style="margin-bottom:6px;"><label>Base URL</label><input id="nsBaseUrl" value="${esc((p.deepseek && p.deepseek.base_url) || 'https://api.deepseek.com')}" /></div>
+        <div class="field" style="margin-bottom:6px;"><label>Model 名称</label><input id="nsModel" value="deepseek-chat" /></div>
+      </div>
+      <div class="field" style="margin-bottom:6px;"><label>API Key（若上方显示“已就绪”，此处可留空直接运行）</label><input id="nsKey" type="password" placeholder="${dsReady ? '已读取本地 .env 密钥（可留空）' : '输入 sk-...（将一并测试并保存到 .env）'}" /></div>
+    </div>
+
+    <div class="field">
+      <label>2. 输入要研究的课题（支持中文 / 英文医学、生信或 AI 交叉题目）</label>
+      <textarea id="nsTopic" rows="3" placeholder="例如：基于无监督学习的低肌力及肌少症谱系临床分型与差异化心血管疾病风险（UK Biobank 前瞻性队列研究）"></textarea>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+      <div class="field"><label>检索深度</label><select id="nsMode"><option value="deep">--deep (完整 6 阶段 PRISMA + 三份评分 Protocol)</option><option value="quick">--quick (10 分钟快速摸底)</option></select></div>
+      <div class="field"><label>看板视觉风格</label><select id="nsTheme"><option value="light">--theme light (浅色科研简报风 · 默认)</option><option value="dark">--theme dark (深色分析风)</option></select></div>
+    </div>
+
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <button class="btn btn-primary" style="flex:0 0 auto;padding:10px 22px;font-size:14px;" onclick="launchUnifiedSearch()">🚀 立即启动检索 / 生成指令</button>
+      <span id="nsHint" style="font-size:12.5px;color:var(--muted);">结果将自动写入 <code>sys-search-runs/</code> 并刷新显示在左侧课题栏。</span>
+    </div>
+
+    <div id="nsOutputBox" style="display:none;margin-top:16px;border-top:1px solid var(--border);padding-top:14px;"></div>
+  </div></div>`;
+  onEngineChange();
+}
+
+function onEngineChange() {
+  const eng = document.getElementById("nsEngine")?.value || "deepseek-chat";
+  const box = document.getElementById("nsApiBox");
+  const mdl = document.getElementById("nsModel");
+  if (!box) return;
+  const isWebRunner = (eng === "deepseek-chat" || eng === "deepseek-reasoner" || eng === "custom-openai");
+  box.style.display = isWebRunner ? "block" : "none";
+  if (mdl && (eng === "deepseek-chat" || eng === "deepseek-reasoner")) mdl.value = eng;
+  else if (mdl && eng === "custom-openai") mdl.value = "gpt-4o";
+}
+
+async function launchUnifiedSearch() {
+  const eng = document.getElementById("nsEngine").value;
+  const topic = document.getElementById("nsTopic").value.trim();
+  const mode = document.getElementById("nsMode").value;
+  const theme = document.getElementById("nsTheme").value;
+  const out = document.getElementById("nsOutputBox");
+  if (!topic) { alert("请先输入要研究的课题！"); return; }
+
+  out.style.display = "block";
+
+  if (eng === "antigravity" || eng === "codex" || eng === "workbuddy") {
+    const names = { antigravity: "Google Antigravity", codex: "OpenAI Codex CLI / Desktop", workbuddy: "腾讯 WorkBuddy" };
+    const prefix = eng === "codex" ? "$sys-search" : "/sys-search";
+    const cmdText = `${prefix} ${topic} --${mode}${theme === 'dark' ? ' --theme dark' : ''}\n\n（请严格按 sys-search Skill 与 sys-search-mcp 工具执行全流程，将全部结果保存至 c:\\Users\\a1326\\Desktop\\sci-skill\\sys-search-runs/ 并生成三份评分可执行 Protocol 与浅色可视化看板）`;
+    out.innerHTML = `<div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:14px;">
+      <div style="font-weight:700;color:#0369a1;margin-bottom:6px;">✅ 已为 ${names[eng]} 生成专属唤醒指令</div>
+      <div style="font-size:12.5px;color:#334155;margin-bottom:8px;">提示：若你刚点击「一键接入」，请先重启/刷新一下 ${names[eng]} 客户端加载最新 MCP 与 Skill，然后把下面这段指令发给它即可（跑完后点左侧 ↻ 即可在此工作台统一浏览）：</div>
+      <pre id="promptToCopy" style="background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;white-space:pre-wrap;font-size:12.5px;">${esc(cmdText)}</pre>
+      <div style="margin-top:10px;display:flex;gap:8px;">
+        <button class="btn btn-primary" style="flex:0 0 auto;padding:8px 14px;" onclick="navigator.clipboard.writeText(document.getElementById('promptToCopy').textContent).then(()=>{this.textContent='✓ 已复制到剪贴板！'})">📋 一键复制发送指令</button>
+      </div>
+    </div>`;
+    return;
+  }
+
+  // DeepSeek / OpenAI-Compatible live execution
+  const apiKey = document.getElementById("nsKey").value.trim();
+  const baseUrl = document.getElementById("nsBaseUrl").value.trim();
+  const model = document.getElementById("nsModel").value.trim();
+
+  if (apiKey) {
+    // Auto-save to .env for DeepSeek Harness reuse
+    await fetch("/api/integrations/install", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ target: "deepseek", api_key: apiKey, base_url: baseUrl, model }),
+    });
+    refreshIntegrationStatus();
+  }
+
+  out.innerHTML = `<div style="font-weight:700;margin-bottom:6px;">⏳ 正在通过 ${esc(model)} 执行 sys-search (${esc(mode)})...</div><pre id="nsLiveLog" class="job-log" style="display:block;max-height:280px;">Submitting task...</pre>`;
+  const resp = await fetch("/api/jobs", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ topic, mode, model, base_url: baseUrl, api_key: apiKey }),
+  });
+  const data = await resp.json();
+  const logEl = document.getElementById("nsLiveLog");
+  if (!resp.ok) {
+    logEl.textContent = "❌ 启动失败：" + (data.error || "Unknown error") + "\n\n请先在上方填写有效的 DEEPSEEK_API_KEY（或在「🔌 接入」弹窗保存密钥）。";
+    return;
+  }
+  const jobId = data.job_id;
+  const poll = setInterval(async () => {
+    const jr = await fetch(`/api/jobs?id=${jobId}`);
+    const jd = await jr.json();
+    logEl.textContent = (jd.logs || []).join("\n");
+    logEl.scrollTop = logEl.scrollHeight;
+    if (jd.status !== "running") {
+      clearInterval(poll);
+      await loadRuns();
+      if (jd.status === "done") {
+        logEl.textContent += "\n\n✅ 全流程检索完成！左侧课题列表已自动刷新，点击最新课题即可查看 PRISMA 看板与三份 Protocol。";
+      }
+    }
+  }, 2000);
+}
+
 async function renderStage() {
   const st = document.getElementById("stage");
+  if (currentTab === "new") {
+    renderNewSearchPanel(st);
+    return;
+  }
   if (currentTab === "arch") {
     const r = await fetch("/api/doc?path=docs/AGENT_ARCHITECTURE.md");
     const txt = await r.text();
@@ -491,10 +640,11 @@ async function refreshIntegrationStatus() {
     const r = await fetch("/api/integrations");
     cachedIntStatus = await r.json();
     const p = cachedIntStatus.platforms || {};
-    const readyCount = ["antigravity","codex","workbuddy"].filter(k => p[k] && p[k].skill_installed && p[k].mcp_installed).length;
+    const readyCount = ["antigravity","codex","workbuddy","deepseek"].filter(k => p[k] && p[k].skill_installed && p[k].mcp_installed).length;
     const badge = document.getElementById("intSummaryBadge");
-    if (badge) badge.textContent = `${readyCount}/3 已就绪`;
+    if (badge) badge.textContent = `${readyCount}/4 已就绪`;
     renderIntCards();
+    if (currentTab === "new") renderNewSearchPanel(document.getElementById("stage"));
   } catch (e) {}
 }
 
@@ -503,23 +653,39 @@ function renderIntCards() {
   if (!box || !cachedIntStatus) return;
   const p = cachedIntStatus.platforms || {};
   const meta = [
-    { key: "antigravity", title: "Google Antigravity", desc: "同步 ~/.gemini/config/skills/sys-search + 写入 ~/.gemini/config/mcp_config.json" },
-    { key: "codex", title: "OpenAI Codex CLI / Desktop", desc: "同步 ~/.codex/skills 与 ~/.agents/skills + 挂载 ~/.codex/config.toml [mcp_servers.sys-search]" },
-    { key: "workbuddy", title: "腾讯 WorkBuddy", desc: "适配中文 Frontmatter 并安装至 ~/.workbuddy/skills/sys-search + 写入 ~/.workbuddy/mcp.json" }
+    { key: "antigravity", title: "Google Antigravity", desc: "同步 ~/.gemini/config/skills/sys-search + 写入 ~/.gemini/config/mcp_config.json（接入后请重启/新开对话使用）" },
+    { key: "codex", title: "OpenAI Codex CLI / Desktop", desc: "同步 ~/.codex/skills 与 ~/.agents/skills + 挂载 ~/.codex/config.toml（接入后重启 Codex 即可 $sys-search）" },
+    { key: "workbuddy", title: "腾讯 WorkBuddy", desc: "适配中文 Frontmatter 并安装至 ~/.workbuddy/skills/sys-search + 写入 ~/.workbuddy/mcp.json（可在连接器中确认启用）" }
   ];
-  box.innerHTML = meta.map(m => {
+  const desktopHtml = meta.map(m => {
     const st = p[m.key] || {};
     const sk = st.skill_installed ? '<span class="chip chip-ok">Skill ✓</span>' : '<span class="chip">Skill 未装</span>';
     const mc = st.mcp_installed ? '<span class="chip chip-ok">MCP ✓</span>' : '<span class="chip">MCP 未配置</span>';
-    const dt = st.detected ? '' : '<span class="chip">未检测到客户端目录(将创建)</span>';
+    const allOk = st.skill_installed && st.mcp_installed;
     return `<div style="border:1px solid var(--border);border-radius:10px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;background:#f8fafc;">
       <div>
-        <div style="font-weight:700;font-size:14px;">${m.title} ${sk} ${mc} ${dt}</div>
+        <div style="font-weight:700;font-size:14px;">${m.title} ${sk} ${mc}</div>
         <div style="font-size:12px;color:var(--muted);margin-top:3px;">${m.desc}</div>
       </div>
-      <button class="btn btn-primary" style="flex:0 0 auto;padding:7px 14px;" onclick="installTarget('${m.key}')">一键接入</button>
+      <button class="btn btn-primary" style="flex:0 0 auto;padding:7px 14px;" onclick="installTarget('${m.key}')">${allOk ? '↻ 重新同步' : '一键接入'}</button>
     </div>`;
   }).join("");
+
+  const ds = p.deepseek || {};
+  const dsBadge = ds.mcp_installed ? `<span class="chip chip-ok">API Key ✓ (${esc(ds.masked_key)})</span>` : `<span class="chip">未配置 API Key</span>`;
+  const dsHtml = `<div style="border:1px solid #bae6fd;border-radius:10px;padding:12px 14px;background:#f0f9ff;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+      <div style="font-weight:700;font-size:14px;">DeepSeek / OpenAI-Compatible Harness ${dsBadge}</div>
+      <button class="btn btn-primary" style="flex:0 0 auto;padding:6px 14px;" onclick="installDeepSeek()">⚡ 测试并保存接入</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:8px;">
+      <input id="dsCfgBase" style="border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:12px;background:#fff;" value="${esc(ds.base_url || 'https://api.deepseek.com')}" placeholder="Base URL" />
+      <input id="dsCfgModel" style="border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:12px;background:#fff;" value="${esc(ds.model || 'deepseek-chat')}" placeholder="模型如 deepseek-chat" />
+      <input id="dsCfgKey" type="password" style="border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:12px;background:#fff;" placeholder="输入 DEEPSEEK_API_KEY (sk-...)" />
+    </div>
+  </div>`;
+
+  box.innerHTML = desktopHtml + dsHtml;
 }
 
 function openIntegrateModal() {
@@ -531,15 +697,49 @@ function closeIntegrateModal() {
 }
 
 async function installTarget(target) {
+  const fb = document.getElementById("intFeedback");
   const log = document.getElementById("intLog");
-  log.style.display = "block";
-  log.textContent = `正在为 ${target} 执行原生适配与配置写入...`;
+  fb.style.display = "block";
+  fb.innerHTML = `⏳ 正在为 <strong>${esc(target)}</strong> 执行原生适配与配置写入...`;
   const resp = await fetch("/api/integrations/install", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ target }),
   });
   const data = await resp.json();
+  if (resp.ok && data.ok) {
+    const msgs = data.results ? data.results.map(r => "✅ " + r.message).join("<br/>") : ("✅ " + data.message);
+    fb.innerHTML = `<div>${msgs}</div><div style="margin-top:6px;font-size:12px;">💡 <strong>下一步</strong>：桌面客户端请重启/刷新以加载最新工具；或直接点击下方蓝色按钮 <strong>「🚀 去选择模型并开始检索」</strong>！</div>`;
+  } else {
+    fb.innerHTML = `❌ 接入失败：${esc(data.error || "Unknown error")}`;
+  }
+  log.style.display = "block";
+  log.textContent = JSON.stringify(data, null, 2);
+  await refreshIntegrationStatus();
+}
+
+async function installDeepSeek() {
+  const fb = document.getElementById("intFeedback");
+  const log = document.getElementById("intLog");
+  fb.style.display = "block";
+  fb.innerHTML = "⏳ 正在测试 DeepSeek API 连通性并写入本地 .env...";
+  const resp = await fetch("/api/integrations/install", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      target: "deepseek",
+      base_url: document.getElementById("dsCfgBase").value.trim(),
+      model: document.getElementById("dsCfgModel").value.trim(),
+      api_key: document.getElementById("dsCfgKey").value.trim(),
+    }),
+  });
+  const data = await resp.json();
+  if (resp.ok && data.ok) {
+    fb.innerHTML = `✅ ${esc(data.message)}`;
+  } else {
+    fb.innerHTML = `❌ DeepSeek 接入失败：${esc(data.error || "Unknown error")}`;
+  }
+  log.style.display = "block";
   log.textContent = JSON.stringify(data, null, 2);
   await refreshIntegrationStatus();
 }
@@ -640,7 +840,14 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
             target = (body.get("target") or "").strip()
             try:
-                res = install_integrations.install_platform(target)
+                if target == "deepseek":
+                    res = install_integrations.configure_deepseek(
+                        api_key=body.get("api_key") or "",
+                        base_url=body.get("base_url") or "https://api.deepseek.com",
+                        model=body.get("model") or "deepseek-chat",
+                    )
+                else:
+                    res = install_integrations.install_platform(target)
                 self._send_json(res, 200)
             except Exception as exc:
                 self._send_json({"ok": False, "error": str(exc)}, 400)
@@ -649,6 +856,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         if self.path != "/api/jobs":
             self._send_json({"error": "Not found"}, 404)
             return
+        install_integrations.load_repo_env()
         length = int(self.headers.get("Content-Length") or 0)
         body = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
         topic = (body.get("topic") or "").strip()

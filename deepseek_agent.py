@@ -17,6 +17,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
+import install_integrations
 import mcp_server
 
 REPO_ROOT = Path(__file__).resolve().parent
@@ -144,6 +145,7 @@ def run_agent(
     max_turns: int = 18,
     on_log: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
+    install_integrations.load_repo_env()
     key = (api_key or os.environ.get("DEEPSEEK_API_KEY") or os.environ.get("OPENAI_API_KEY") or "").strip()
     if not key:
         raise RuntimeError("Missing API key: set DEEPSEEK_API_KEY (or pass --api-key).")
