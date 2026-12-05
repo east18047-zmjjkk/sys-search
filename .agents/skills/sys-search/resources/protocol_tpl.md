@@ -92,6 +92,8 @@
 
 ### 三方案多维度评分表（满分 60 分 / 百分制折算）
 
+*(若生成交互式评分对比看板 HTML，默认采用与 `visual_dashboard.html` 一致的**浅色科研简报风 `--theme light`**（`#f8fafc` 底色 + 白色圆角卡片 `#ffffff` + `#e2e8f0` 细边框）；仅当用户指定 `--theme dark` 时切换深色风，并同步写入 Antigravity Artifact 目录以支持一键点击预览。)*
+
 | 评估维度 | 评分标准（1–10 分） | Protocol A | Protocol B | Protocol C |
 | :--- | :--- | :--- | :--- | :--- |
 | **1. 创新性与空白填补** | 是否直击当前文献未解决的关键断层 | | | |
