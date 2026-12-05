@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "sys-search-mcp": {
+      "command": "python",
+      "args": [
+        "c:/Users/a1326/Desktop/sci-skill/mcp_server.py"
+      ],
+      "env": {
+        "PYTHONIOENCODING": "utf-8"
+      }
+    }
+  }
+}

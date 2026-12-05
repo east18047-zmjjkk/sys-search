@@ -1,0 +1,9 @@
+# Codex CLI configuration (~/.codex/config.toml or <repo>/.codex/config.toml)
+# Codex automatically reads AGENTS.md and .agents/skills/sys-search/SKILL.md in the repo root.
+
+[mcp_servers.sys-search]
+command = "python"
+args = ["c:/Users/a1326/Desktop/sci-skill/mcp_server.py"]
+
+[mcp_servers.sys-search.env]
+PYTHONIOENCODING = "utf-8"
