@@ -161,8 +161,9 @@ Present a concise summary to the user containing:
      ```powershell
      python "<SKILL_DIR>/scripts/build_dashboard.py" --run-dir "<RUN_DIR>" --topic "<Research Topic>"
      ```
-   - **Visual Style & Clickable Preview Rule (`--theme light | dark`, default `light`)**:
+   - **Visual Style & Responsive Layout Rule (`--theme light | dark`, default `light`)**:
      - All interactive dashboards (`visual_dashboard` & `protocols_comparison`) default to the **clean light academic brief theme** (`#f8fafc` background, `#ffffff` cards, `1px solid #e2e8f0` borders, matching `build_dashboard.py`) unless the user explicitly specifies `--theme dark` (slate-navy dark theme).
+     - **No Horizontal Scrollbars**: Never emit wide multi-column tables with `overflow-x: auto` that clip action buttons (such as `6维精读 ▼`) off-screen. Always use responsive wrapping card-rows (`min-w-0 flex-1` + `shrink-0` action button) or `table-layout: auto` with `overflow-wrap: anywhere` so 100% of controls fit cleanly inside any viewport width.
      - When running in Antigravity, **always write/copy both HTML dashboards into the conversation Artifact directory** (`write_file` + `ArtifactMetadata`) so the user can click and preview them directly in the side pane (rather than opening raw HTML source in the workspace editor).
 4. **Validation Checklist**:
    - Confirm `search_log.md`, `synthesis_report.md`, `protocols.md`, `visual_dashboard.html`, `references.bib`, `references.ris`, `extraction_matrix.csv`, `cards/*.md`, and `pdfs/` all exist and are non-empty.

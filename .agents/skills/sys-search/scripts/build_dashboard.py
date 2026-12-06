@@ -72,6 +72,7 @@ def build_html(
       background: var(--background, #f8fafc);
       color: var(--foreground, #0f172a);
       font-size: 14px;
+      overflow-x: hidden;
     }}
     .card-box {{
       background: var(--card, #ffffff);
@@ -82,6 +83,7 @@ def build_html(
     .badge-bg {{ background: rgba(59, 130, 246, 0.14); color: #2563eb; border: 1px solid rgba(59, 130, 246, 0.35); }}
     .badge-alt {{ background: rgba(245, 158, 11, 0.14); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.35); }}
     .badge-exc {{ background: rgba(100, 116, 139, 0.14); color: #64748b; border: 1px solid rgba(100, 116, 139, 0.35); }}
+    .break-words {{ overflow-wrap: anywhere; word-break: break-word; }}
   </style>
 </head>
 <body class="antialiased m-0 p-3 sm:p-5">
@@ -114,7 +116,7 @@ def build_html(
       <div class="card-box rounded-xl p-4 flex flex-col justify-between gap-4">
         <div>
           <h2 class="text-sm font-semibold mb-3">纳入文献年份趋势与类型分布</h2>
-          <div id="year-chart" class="w-full overflow-x-auto"></div>
+          <div id="year-chart" class="w-full"></div>
         </div>
         <div id="doctype-pills" class="flex flex-wrap gap-2 text-xs pt-2 border-t border-[var(--border,#e2e8f0)]"></div>
       </div>
@@ -134,19 +136,8 @@ def build_html(
 
       <div id="result-count" class="text-xs muted"></div>
 
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-xs">
-          <thead>
-            <tr class="border-b border-[var(--border,#e2e8f0)] muted">
-              <th class="py-2 pr-2 font-semibold">分级标签</th>
-              <th class="py-2 pr-2 font-semibold">年份</th>
-              <th class="py-2 pr-2 font-semibold">文献标题 &amp; 来源</th>
-              <th class="py-2 pr-2 font-semibold">流派 / 排除理由</th>
-              <th class="py-2 font-semibold text-right">操作</th>
-            </tr>
-          </thead>
-          <tbody id="paper-tbody" class="divide-y divide-[var(--border,#e2e8f0)]"></tbody>
-        </table>
+      <div class="overflow-x-hidden">
+        <div id="paper-tbody" class="divide-y divide-[var(--border,#e2e8f0)]"></div>
       </div>
     </div>
   </div>
@@ -275,7 +266,7 @@ def build_html(
           <text x="${{x + 12}}" y="110" text-anchor="middle" font-size="12" fill="var(--muted-foreground, #64748b)">${{yr}}</text>
         `;
       }}).join("");
-      document.getElementById("year-chart").innerHTML = `<svg width="${{w}}" height="${{h}}" viewBox="0 0 ${{w}} ${{h}}">${{bars}}</svg>`;
+      document.getElementById("year-chart").innerHTML = `<svg class="w-full h-auto max-w-full" viewBox="0 0 ${{w}} ${{h}}">${{bars}}</svg>`;
       document.getElementById("doctype-pills").innerHTML = Object.entries(dc).map(([k, v]) =>
         `<span class="px-2 py-0.5 rounded-full card-box">${{k}}: <strong>${{v}}</strong></span>`
       ).join("");
@@ -334,46 +325,48 @@ def build_html(
       tbody.innerHTML = list.map(p => {{
         const isExc = state.tab === "excluded";
         const tagsHtml = isExc
-          ? `<span class="text-xs muted">${{escapeHtml(p.exclusion_reason)}}</span>`
-          : (p.paradigm_tags || []).map(t => `<span class="inline-block px-1.5 py-0.5 rounded card-box mr-1 mb-1">${{escapeHtml(t)}}</span>`).join("");
+          ? `<span class="text-xs muted break-words">${{escapeHtml(p.exclusion_reason)}}</span>`
+          : (p.paradigm_tags || []).map(t => `<span class="inline-block px-2 py-0.5 rounded card-box mr-1.5 mb-1 text-[11px] break-all">${{escapeHtml(t)}}</span>`).join("");
         const expanded = state.expandedKey === p.citekey && !isExc;
         const ext = p.extraction || {{}};
         const detailRow = expanded ? `
-          <tr class="bg-slate-500/5">
-            <td colspan="5" class="p-3">
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
-                <div><strong>1. 研究问题：</strong>${{escapeHtml(ext.research_question || "—")}}</div>
-                <div><strong>2. 数据集或样本：</strong>${{escapeHtml(ext.dataset_sample || "—")}}</div>
-                <div><strong>3. 核心方法：</strong>${{escapeHtml(ext.core_method || "—")}}</div>
-                <div><strong>4. 关键结论与量化指标：</strong>${{escapeHtml(ext.key_findings || "—")}}</div>
-                <div><strong>5. 局限性：</strong>${{escapeHtml(ext.limitations || "—")}}</div>
-                <div><strong>6. 与我课题的关联点：</strong>${{escapeHtml(ext.relevance || "—")}}</div>
-              </div>
-              <div class="mt-2 pt-2 border-t border-[var(--border,#e2e8f0)] flex flex-wrap gap-3 text-xs muted">
-                <span>CiteKey: <code>${{escapeHtml(p.citekey)}}</code></span>
-                <span>来源库: ${{escapeHtml((p.source_dbs || []).join(", "))}}</span>
-                ${{p.doi ? `<span>DOI: ${{escapeHtml(p.doi)}}</span>` : ""}}
-                ${{p.url ? `<a href="${{escapeHtml(p.url)}}" target="_blank" class="text-blue-500 underline">原文链接 ↗</a>` : ""}}
-              </div>
-            </td>
-          </tr>` : "";
+          <div class="mt-2.5 p-3 rounded-lg bg-slate-500/5 border border-[var(--border,#e2e8f0)]">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs leading-relaxed">
+              <div class="break-words"><strong>1. 研究问题：</strong>${{escapeHtml(ext.research_question || "—")}}</div>
+              <div class="break-words"><strong>2. 数据集或样本：</strong>${{escapeHtml(ext.dataset_sample || "—")}}</div>
+              <div class="break-words"><strong>3. 核心方法：</strong>${{escapeHtml(ext.core_method || "—")}}</div>
+              <div class="break-words"><strong>4. 关键结论与量化指标：</strong>${{escapeHtml(ext.key_findings || "—")}}</div>
+              <div class="break-words"><strong>5. 局限性：</strong>${{escapeHtml(ext.limitations || "—")}}</div>
+              <div class="break-words"><strong>6. 与我课题的关联点：</strong>${{escapeHtml(ext.relevance || "—")}}</div>
+            </div>
+            <div class="mt-2 pt-2 border-t border-[var(--border,#e2e8f0)] flex flex-wrap gap-3 text-xs muted">
+              <span>CiteKey: <code>${{escapeHtml(p.citekey)}}</code></span>
+              <span>来源库: ${{escapeHtml((p.source_dbs || []).join(", "))}}</span>
+              ${{p.doi ? `<span class="break-all">DOI: ${{escapeHtml(p.doi)}}</span>` : ""}}
+              ${{p.url ? `<a href="${{escapeHtml(p.url)}}" target="_blank" class="text-blue-600 underline">原文链接 ↗</a>` : ""}}
+            </div>
+          </div>` : "";
+
+        const actionBtn = isExc
+          ? (p.url ? `<a href="${{escapeHtml(p.url)}}" target="_blank" class="text-xs text-blue-600 underline whitespace-nowrap">查看 ↗</a>` : `<span class="text-xs muted">—</span>`)
+          : `<button onclick="toggleExpand('${{escapeHtml(p.citekey)}}')" class="text-xs px-2.5 py-1 rounded-md card-box font-medium hover:bg-slate-100 whitespace-nowrap shrink-0">${{expanded ? "收起 ▲" : "6维精读 ▼"}}</button>`;
 
         return `
-          <tr class="hover:bg-slate-500/5">
-            <td class="py-2.5 pr-2 whitespace-nowrap align-top">
-              <span class="px-2 py-0.5 rounded-full font-medium ${{badgeClass(p.priority_tier)}}">${{p.priority_tier === "核心必读" ? "★ 核心必读" : p.priority_tier}}</span>
-            </td>
-            <td class="py-2.5 pr-2 font-mono align-top">${{escapeHtml(p.year)}}</td>
-            <td class="py-2.5 pr-2 align-top max-w-md">
-              <div class="font-semibold">${{escapeHtml(p.title)}}</div>
-              <div class="muted mt-0.5">${{escapeHtml(p.venue)}} · ${{escapeHtml(p.doc_type)}}${{p.venue_tier && p.venue_tier !== "Other" ? " · " + escapeHtml(p.venue_tier) : ""}}</div>
-            </td>
-            <td class="py-2.5 pr-2 align-top max-w-sm">${{tagsHtml}}</td>
-            <td class="py-2.5 align-top text-right whitespace-nowrap">
-              ${{isExc ? (p.url ? `<a href="${{escapeHtml(p.url)}}" target="_blank" class="text-blue-500 underline">查看</a>` : "—") : `<button onclick="toggleExpand('${{escapeHtml(p.citekey)}}')" class="px-2 py-1 rounded card-box hover:opacity-80">${{expanded ? "收起 ▲" : "6维精读 ▼"}}</button>`}}
-            </td>
-          </tr>
-          ${{detailRow}}
+          <div class="py-3 px-1 hover:bg-slate-500/5 transition-colors">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 flex-1 space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                  <span class="px-2 py-0.5 rounded-full font-medium shrink-0 ${{badgeClass(p.priority_tier)}}">${{p.priority_tier === "核心必读" ? "★ 核心必读" : p.priority_tier}}</span>
+                  <span class="font-mono font-semibold shrink-0">${{escapeHtml(p.year)}}</span>
+                  <span class="muted break-words">${{escapeHtml(p.venue)}} · ${{escapeHtml(p.doc_type)}}${{p.venue_tier && p.venue_tier !== "Other" ? " · " + escapeHtml(p.venue_tier) : ""}}</span>
+                </div>
+                <div class="text-xs sm:text-sm font-semibold leading-snug break-words">${{escapeHtml(p.title)}}</div>
+                <div class="flex flex-wrap items-center pt-0.5">${{tagsHtml}}</div>
+              </div>
+              <div class="shrink-0 pt-0.5">${{actionBtn}}</div>
+            </div>
+            ${{detailRow}}
+          </div>
         `;
       }}).join("");
     }}
